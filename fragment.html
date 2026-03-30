@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fragment — Photo Effects</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: #0e0e0e;
+  color: #fff;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-bottom: 60px;
+}
+
+header {
+  width: 100%;
+  padding: 24px 20px 20px;
+  text-align: center;
+  border-bottom: 1px solid #1e1e1e;
+  margin-bottom: 32px;
+}
+
+header h1 {
+  font-size: 1.1rem;
+  font-weight: 300;
+  letter-spacing: 8px;
+  text-transform: uppercase;
+  color: #fff;
+}
+
+header p {
+  font-size: 0.7rem;
+  color: #444;
+  letter-spacing: 3px;
+  margin-top: 4px;
+  text-transform: uppercase;
+}
+
+/* Upload */
+.upload-area {
+  width: 90%;
+  max-width: 480px;
+  border: 1px dashed #2a2a2a;
+  border-radius: 16px;
+  padding: 70px 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.3s;
+  background: #121212;
+}
+
+.upload-area:hover, .upload-area.dragover {
+  border-color: #555;
+  background: #161616;
+}
+
+.upload-icon {
+  font-size: 2.5rem;
+  margin-bottom: 16px;
+  opacity: 0.6;
+}
+
+.upload-area h2 {
+  font-size: 0.9rem;
+  font-weight: 400;
+  color: #888;
+  margin-bottom: 6px;
+}
+
+.upload-area p {
+  font-size: 0.75rem;
+  color: #3a3a3a;
+}
+
+/* Canvas */
+.canvas-wrap {
+  width: 90%;
+  max-width: 480px;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+canvas {
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  display: block;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+}
+
+/* Effects panel */
+.panel {
+  width: 100%;
+  background: #121212;
+  border-radius: 16px;
+  padding: 20px;
+  border: 1px solid #1e1e1e;
+}
+
+.panel-label {
+  font-size: 0.6rem;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: #3a3a3a;
+  margin-bottom: 14px;
+}
+
+.effects-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.effect-btn {
+  background: #1a1a1a;
+  border: 1px solid #252525;
+  color: #555;
+  padding: 14px 4px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.2s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.effect-btn .icon {
+  font-size: 1.2rem;
+}
+
+.effect-btn .label {
+  font-size: 0.6rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.effect-btn:hover {
+  background: #222;
+  color: #aaa;
+  border-color: #333;
+}
+
+.effect-btn.active {
+  background: #fff;
+  color: #000;
+  border-color: #fff;
+}
+
+/* Slider */
+.slider-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.slider-row span {
+  font-size: 0.65rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #444;
+  min-width: 65px;
+}
+
+.slider-val {
+  min-width: 28px !important;
+  text-align: right;
+  color: #666 !important;
+}
+
+input[type=range] {
+  flex: 1;
+  -webkit-appearance: none;
+  height: 2px;
+  background: #252525;
+  border-radius: 2px;
+  outline: none;
+  cursor: pointer;
+}
+
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  cursor: pointer;
+  transition: transform 0.1s;
+}
+
+input[type=range]::-webkit-slider-thumb:active {
+  transform: scale(1.2);
+}
+
+/* Buttons */
+.btn-row {
+  display: flex;
+  gap: 10px;
+}
+
+.btn {
+  flex: 1;
+  padding: 13px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  transition: all 0.2s;
+  border: 1px solid #252525;
+}
+
+.btn-secondary {
+  background: #1a1a1a;
+  color: #555;
+}
+
+.btn-secondary:hover {
+  background: #222;
+  color: #888;
+}
+
+.btn-primary {
+  background: #fff;
+  color: #000;
+  border-color: #fff;
+}
+
+.btn-primary:hover {
+  background: #ddd;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Fragment</h1>
+  <p>Photo Effects</p>
+</header>
+
+<!-- Upload -->
+<div class="upload-area" id="uploadArea">
+  <div class="upload-icon">◈</div>
+  <h2>Drop a photo here</h2>
+  <p>or click to browse</p>
+  <input type="file" id="fileInput" accept="image/*" style="display:none">
+</div>
+
+<!-- Main editor -->
+<div class="canvas-wrap" id="editor">
+  <canvas id="canvas"></canvas>
+
+  <div class="panel">
+    <div class="panel-label">Effect</div>
+    <div class="effects-grid">
+      <button class="effect-btn active" data-effect="original">
+        <span class="icon">◻</span>
+        <span class="label">Original</span>
+      </button>
+      <button class="effect-btn" data-effect="prism">
+        <span class="icon">◈</span>
+        <span class="label">Prism</span>
+      </button>
+      <button class="effect-btn" data-effect="fragment">
+        <span class="icon">⬡</span>
+        <span class="label">Fragment</span>
+      </button>
+      <button class="effect-btn" data-effect="lightleak">
+        <span class="icon">◎</span>
+        <span class="label">Light Leak</span>
+      </button>
+      <button class="effect-btn" data-effect="glitch">
+        <span class="icon">⚡</span>
+        <span class="label">Glitch</span>
+      </button>
+      <button class="effect-btn" data-effect="double">
+        <span class="icon">❋</span>
+        <span class="label">Double</span>
+      </button>
+      <button class="effect-btn" data-effect="neon">
+        <span class="icon">✦</span>
+        <span class="label">Neon</span>
+      </button>
+      <button class="effect-btn" data-effect="mirror">
+        <span class="icon">⊟</span>
+        <span class="label">Mirror</span>
+      </button>
+    </div>
+
+    <div class="slider-row">
+      <span>Intensity</span>
+      <input type="range" id="intensity" min="1" max="100" value="50">
+      <span class="slider-val" id="intensityVal">50</span>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-secondary" id="newPhotoBtn">New Photo</button>
+      <button class="btn btn-primary" id="saveBtn">Save Photo</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const uploadArea = document.getElementById('uploadArea');
+const editor = document.getElementById('editor');
+const intensitySlider = document.getElementById('intensity');
+const intensityVal = document.getElementById('intensityVal');
+
+let originalImageData = null;
+let sourceImg = new Image();
+let currentEffect = 'original';
+
+// ── Upload ────────────────────────────────────────────────
+uploadArea.addEventListener('click', () => document.getElementById('fileInput').click());
+document.getElementById('fileInput').addEventListener('change', e => {
+  if (e.target.files[0]) loadFile(e.target.files[0]);
+});
+uploadArea.addEventListener('dragover', e => { e.preventDefault(); uploadArea.classList.add('dragover'); });
+uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('dragover'));
+uploadArea.addEventListener('drop', e => {
+  e.preventDefault();
+  uploadArea.classList.remove('dragover');
+  if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
+});
+
+function loadFile(file) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    sourceImg.onload = () => {
+      const MAX = 900;
+      let w = sourceImg.width, h = sourceImg.height;
+      if (w > MAX || h > MAX) {
+        if (w > h) { h = Math.round(h * MAX / w); w = MAX; }
+        else { w = Math.round(w * MAX / h); h = MAX; }
+      }
+      canvas.width = w; canvas.height = h;
+      ctx.drawImage(sourceImg, 0, 0, w, h);
+      originalImageData = ctx.getImageData(0, 0, w, h);
+      uploadArea.style.display = 'none';
+      editor.style.display = 'flex';
+      applyEffect();
+    };
+    sourceImg.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+// ── Controls ──────────────────────────────────────────────
+document.querySelectorAll('.effect-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.effect-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentEffect = btn.dataset.effect;
+    applyEffect();
+  });
+});
+
+intensitySlider.addEventListener('input', () => {
+  intensityVal.textContent = intensitySlider.value;
+  applyEffect();
+});
+
+document.getElementById('newPhotoBtn').addEventListener('click', () => {
+  editor.style.display = 'none';
+  uploadArea.style.display = 'block';
+  document.getElementById('fileInput').value = '';
+  originalImageData = null;
+  document.querySelectorAll('.effect-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector('[data-effect="original"]').classList.add('active');
+  currentEffect = 'original';
+});
+
+document.getElementById('saveBtn').addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.download = 'fragment-' + Date.now() + '.jpg';
+  a.href = canvas.toDataURL('image/jpeg', 0.93);
+  a.click();
+});
+
+// ── Effects engine ────────────────────────────────────────
+function applyEffect() {
+  if (!originalImageData) return;
+  ctx.putImageData(originalImageData, 0, 0);
+  const amt = parseInt(intensitySlider.value);
+  switch (currentEffect) {
+    case 'prism':     effectPrism(amt);     break;
+    case 'fragment':  effectFragment(amt);  break;
+    case 'lightleak': effectLightLeak(amt); break;
+    case 'glitch':    effectGlitch(amt);    break;
+    case 'double':    effectDouble(amt);    break;
+    case 'neon':      effectNeon(amt);      break;
+    case 'mirror':    effectMirror(amt);    break;
+  }
+}
+
+// RGB chromatic split
+function effectPrism(amt) {
+  const w = canvas.width, h = canvas.height;
+  const src = originalImageData.data;
+  const out = ctx.createImageData(w, h);
+  const dst = out.data;
+  const shift = Math.round(amt * 0.3);
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i  = (y * w + x) * 4;
+      const rX = Math.min(w - 1, x + shift);
+      const bX = Math.max(0, x - shift);
+      const ri = (y * w + rX) * 4;
+      const bi = (y * w + bX) * 4;
+      dst[i]   = src[ri];
+      dst[i+1] = src[i+1];
+      dst[i+2] = src[bi+2];
+      dst[i+3] = 255;
+    }
+  }
+  ctx.putImageData(out, 0, 0);
+}
+
+// RGB split with diagonal offset
+function effectFragment(amt) {
+  const w = canvas.width, h = canvas.height;
+  const src = originalImageData.data;
+  const out = ctx.createImageData(w, h);
+  const dst = out.data;
+  const sx = Math.round(amt * 0.25);
+  const sy = Math.round(amt * 0.12);
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i  = (y * w + x) * 4;
+      const rX = Math.min(w-1, x + sx);
+      const ri = (y * w + rX) * 4;
+      const bX = Math.max(0, x - sx);
+      const bY = Math.min(h-1, y + sy);
+      const bi = (bY * w + bX) * 4;
+      dst[i]   = src[ri];
+      dst[i+1] = src[i+1];
+      dst[i+2] = src[bi+2];
+      dst[i+3] = 255;
+    }
+  }
+  ctx.putImageData(out, 0, 0);
+}
+
+// Warm + cool radial gradients
+function effectLightLeak(amt) {
+  const w = canvas.width, h = canvas.height;
+  const a = (amt / 100) * 0.65;
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+
+  // Top-left warm orange
+  const g1 = ctx.createRadialGradient(w * 0.1, h * 0.05, 0, w * 0.1, h * 0.05, w * 0.75);
+  g1.addColorStop(0,   `rgba(255,160,60,${a})`);
+  g1.addColorStop(0.5, `rgba(255,80,30,${a * 0.5})`);
+  g1.addColorStop(1,   'rgba(0,0,0,0)');
+  ctx.fillStyle = g1;
+  ctx.fillRect(0, 0, w, h);
+
+  // Bottom-right purple
+  const g2 = ctx.createRadialGradient(w * 0.95, h * 0.95, 0, w * 0.95, h * 0.95, w * 0.65);
+  g2.addColorStop(0,   `rgba(160,80,255,${a * 0.8})`);
+  g2.addColorStop(0.6, `rgba(80,40,180,${a * 0.3})`);
+  g2.addColorStop(1,   'rgba(0,0,0,0)');
+  ctx.fillStyle = g2;
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.restore();
+}
+
+// Prism base + random horizontal slice offsets
+function effectGlitch(amt) {
+  effectPrism(amt * 0.4);
+  const w = canvas.width, h = canvas.height;
+  const snap = ctx.getImageData(0, 0, w, h);
+  const slices = Math.floor(amt / 12) + 2;
+
+  for (let i = 0; i < slices; i++) {
+    const sy = Math.floor(Math.random() * h);
+    const sh = Math.floor(Math.random() * (amt * 0.2 + 5)) + 3;
+    const ox = Math.round((Math.random() - 0.5) * amt * 0.6);
+    const slice = ctx.getImageData(0, sy, w, Math.min(sh, h - sy));
+    ctx.putImageData(slice, ox, sy);
+  }
+}
+
+// Screen-blended ghost copy
+function effectDouble(amt) {
+  const w = canvas.width, h = canvas.height;
+  const ox = Math.round(amt * 0.18);
+  const oy = Math.round(amt * 0.08);
+  ctx.save();
+  ctx.globalAlpha = 0.55;
+  ctx.globalCompositeOperation = 'screen';
+  ctx.drawImage(sourceImg, ox, oy, w, h);
+  ctx.restore();
+}
+
+// Boost saturation + glow bloom
+function effectNeon(amt) {
+  const w = canvas.width, h = canvas.height;
+  const src = originalImageData.data;
+  const out = ctx.createImageData(w, h);
+  const dst = out.data;
+  const boost = amt / 50;
+
+  for (let i = 0; i < src.length; i += 4) {
+    const r = src[i], g = src[i+1], b = src[i+2];
+    const avg = (r + g + b) / 3;
+    dst[i]   = Math.min(255, avg + (r - avg) * boost * 2.0);
+    dst[i+1] = Math.min(255, avg + (g - avg) * boost * 1.5);
+    dst[i+2] = Math.min(255, avg + (b - avg) * boost * 2.8);
+    dst[i+3] = 255;
+  }
+  ctx.putImageData(out, 0, 0);
+
+  // Bloom glow
+  const offscreen = document.createElement('canvas');
+  offscreen.width = w; offscreen.height = h;
+  const octx = offscreen.getContext('2d');
+  octx.filter = `blur(${Math.round(amt * 0.12)}px)`;
+  octx.drawImage(canvas, 0, 0);
+
+  ctx.save();
+  ctx.globalAlpha = amt / 180;
+  ctx.globalCompositeOperation = 'screen';
+  ctx.drawImage(offscreen, 0, 0);
+  ctx.restore();
+}
+
+// Horizontal mirror blend
+function effectMirror(amt) {
+  const w = canvas.width, h = canvas.height;
+  ctx.save();
+  ctx.globalAlpha = (amt / 100) * 0.6;
+  ctx.globalCompositeOperation = 'screen';
+  ctx.translate(w, 0);
+  ctx.scale(-1, 1);
+  ctx.drawImage(sourceImg, 0, 0, w, h);
+  ctx.restore();
+}
+</script>
+</body>
+</html>
